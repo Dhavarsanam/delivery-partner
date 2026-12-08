@@ -1,0 +1,32 @@
+// REFERENCE ONLY — merge with the project's existing Storage rules.
+// See SECURITY_RULES_REQUIRED.md.
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isImage() { return request.resource.contentType.matches('image/.*'); }
+    function underMax(mb) { return request.resource.size < mb * 1024 * 1024; }
+
+    // Verification documents — a partner's own folder only.
+    match /verification/{uid}/{file} {
+      allow read: if signedIn() && uid == me();
+      allow write: if signedIn() && uid == me() && isImage() && underMax(10);
+    }
+
+    // Chat images. chatId == orderId; gate on the order's assigned partner.
+    match /chat_images/{chatId}/{file} {
+      function orderPartner() {
+        return firestore.get(/databases/(default)/documents/orders/$(chatId)).data.assignedPartnerId == me();
+      }
+      allow read:  if signedIn() && orderPartner();
+      allow write: if signedIn() && orderPartner() && isImage() && underMax(5);
+    }
+
+    // Nothing else is writable by the delivery client.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

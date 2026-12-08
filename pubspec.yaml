@@ -1,0 +1,49 @@
+name: bachelor_foods_delivery
+description: Bachelor Foods — Delivery Partner App
+publish_to: 'none'
+version: 1.1.0+3
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+  firebase_storage: ^12.3.7
+
+  # Utils
+  url_launcher: ^6.3.0
+  intl: ^0.19.0
+  image_picker: ^1.1.2
+  shared_preferences: ^2.3.2
+
+  # Notifications
+  flutter_local_notifications: ^17.2.3
+  audioplayers: ^6.1.0
+  permission_handler: ^11.3.1
+  firebase_messaging: ^15.1.6
+
+  # Live location tracking (while "Out for Delivery")
+  geolocator: ^13.0.1
+  # ── Live tracking map — OpenStreetMap via flutter_map, no API key ──
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/logo.png
+    # Custom alert chime for new orders (played via audioplayers while the
+    # app is in the foreground; Android also plays it as the notification
+    # channel sound — see android/app/src/main/res/raw/new_order.wav).
+    - assets/sounds/new_order.wav

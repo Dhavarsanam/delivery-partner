@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "685477622876",
+    "project_id": "bachelor-foods",
+    "storage_bucket": "bachelor-foods.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:685477622876:android:808ce10bd18931f6a9a299",
+        "android_client_info": {
+          "package_name": "com.bachelorfoodsfixed.delivery"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtpKq8hObEfG_YVxYHpxsJ8vmIswmvKf4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:685477622876:android:e589ebe73a09b971a9a299",
+        "android_client_info": {
+          "package_name": "com.bachelorfoodsfixed.user"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtpKq8hObEfG_YVxYHpxsJ8vmIswmvKf4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:685477622876:android:9e33c503ae7fc06ca9a299",
+        "android_client_info": {
+          "package_name": "com.example.bachelor_foods"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtpKq8hObEfG_YVxYHpxsJ8vmIswmvKf4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

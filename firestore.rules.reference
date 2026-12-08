@@ -1,0 +1,125 @@
+// ─────────────────────────────────────────────────────────────────────────
+// REFERENCE ONLY — NOT wired into firebase.json, NOT for blind deploy.
+//
+// This is the minimum the delivery-partner app needs. It must be MERGED
+// with the customer/admin project's existing rules (which own the write
+// side of `orders`, subscriptions, price fields, verification approval,
+// etc.). See SECURITY_RULES_REQUIRED.md for the per-operation contract.
+// Deploying this as-is would very likely break the customer app.
+// ─────────────────────────────────────────────────────────────────────────
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function approvedPartner() {
+      return signedIn()
+        && get(/databases/$(database)/documents/delivery_users/$(me())).data.verificationStatus == 'approved';
+    }
+    // keys touched by this write
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // Fields a delivery client may never write on delivery_users.
+    function protectedPartnerFields() {
+      return ['totalEarnings','totalDeliveries','totalCollections','collectionCount',
+              'totalRejections','rating','verificationStatus','rejectionReason','status'];
+    }
+
+    match /delivery_users/{uid} {
+      allow get: if signedIn() && uid == me();
+      // partner picker / transfer needs other online partners
+      allow list: if approvedPartner()
+        && request.query.limit <= 100
+        && ('isOnline' in resource.data) && resource.data.isOnline == true;
+
+      allow create: if signedIn() && uid == me();
+      allow update: if signedIn() && uid == me()
+        && changed().hasAny(protectedPartnerFields()) == false;
+      // NOTE: the running-total increments the client does today would be
+      // DENIED by the line above. Move them to a Cloud Function (preferred),
+      // then this stays strict. If you must allow them short-term, add a
+      // narrowly-scoped exception here and accept the risk in the meantime.
+      allow delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get: if approvedPartner();
+      allow list: if approvedPartner();
+
+      // Only mutate an order that is yours (or claim an unassigned one).
+      allow update: if approvedPartner() && (
+        // claim
+        (resource.data.status == 2 && resource.data.assignedPartnerId == ''
+          && request.resource.data.assignedPartnerId == me())
+        // act on my own out-for-delivery order
+        || (resource.data.assignedPartnerId == me())
+        // receive a transfer (previous holder was a real partner)
+        || (request.resource.data.assignedPartnerId == me()
+            && resource.data.assignedPartnerId != ''
+            && resource.data.assignedPartnerId != me())
+      )
+      // never let a delivery client rewrite customer / pricing data
+      && changed().hasAny(['totalAmount','items','userPhone','userName','address',
+                           'deliveryOtp','deliveryLat','deliveryLng']) == false;
+
+      allow create, delete: if false;
+    }
+
+    match /transfer_requests/{id} {
+      allow read: if signedIn()
+        && (resource.data.fromPartnerId == me() || resource.data.toPartnerId == me());
+      allow create: if approvedPartner()
+        && request.resource.data.fromPartnerId == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.toPartnerId != me();
+      allow update: if signedIn() && resource.data.status == 'pending' && (
+        (resource.data.toPartnerId == me()
+          && request.resource.data.status in ['accepted','rejected'])
+        || (resource.data.fromPartnerId == me()
+          && request.resource.data.status == 'cancelled')
+      );
+      allow delete: if false;
+    }
+
+    match /subscription_collections/{id} {
+      allow read: if signedIn() && resource.data.partnerId == me();
+      allow create: if approvedPartner()
+        && request.resource.data.partnerId == me()
+        && request.resource.data.status == 'collected'
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0;
+        // TODO: assert amount == price on the referenced assignment/subscription
+      allow update, delete: if false;
+    }
+
+    // Both weekly-assignment storage shapes.
+    match /weekly_assignments/{id} {
+      allow read: if approvedPartner();
+      allow update: if approvedPartner()
+        && (resource.data.partnerId == me()
+            || (resource.data.partnerId == '' && resource.data.status == 'pending_assignment'));
+      allow create, delete: if false;
+    }
+    match /subscriptions/weekly_assignments/documents/{id} {
+      allow read: if approvedPartner();
+      allow update: if approvedPartner()
+        && (resource.data.partnerId == me()
+            || (resource.data.partnerId == '' && resource.data.status == 'pending_assignment'));
+      allow create, delete: if false;
+    }
+
+    match /chats/{chatId} {
+      function orderPartner() {
+        return get(/databases/$(database)/documents/orders/$(chatId)).data.assignedPartnerId == me();
+      }
+      allow read, write: if signedIn() && orderPartner();
+      match /messages/{msgId} {
+        allow read: if signedIn() && orderPartner();
+        allow create: if signedIn() && orderPartner()
+          && request.resource.data.senderId == me();
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "//": "Only the Firestore index set is managed from this client repo. Security rules live with the admin/back-office project and are intentionally NOT referenced here so `firebase deploy` from this repo can't overwrite them.",
+  "firestore": {
+    "indexes": "firestore.indexes.json"
+  }
+}
